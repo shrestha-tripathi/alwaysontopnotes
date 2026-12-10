@@ -150,8 +150,9 @@ import { site } from "../site.config";
             <path d="M22 17h-9"></path>
           </svg>
         </button>
-        <span id="device-badge" class="hidden text-xs text-[var(--color-fg-subtle)] sm:inline">
-          🔒 On your device
+        <span id="device-badge" class="hidden items-center gap-1.5 text-xs text-[var(--color-fg-subtle)] sm:inline-flex">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          On your device
         </span>
       </div>
     </header>
@@ -252,9 +253,9 @@ import { site } from "../site.config";
           id="list-empty"
           class="hidden flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
         >
-          <div class="text-3xl">🗒️</div>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-fg-subtle)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"></path><path d="M15 3v6h6"></path></svg>
           <p class="text-sm text-[var(--color-fg-muted)]">
-            Your fridge is empty.<br />Press <kbd class="rounded border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-xs font-medium">N</kbd> to start.
+            No notes yet.<br />Press <kbd class="rounded border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-xs font-medium">N</kbd> to start.
           </p>
         </div>
 
@@ -263,7 +264,7 @@ import { site } from "../site.config";
           id="list-no-results"
           class="hidden flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
         >
-          <div class="text-3xl">🔍</div>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-fg-subtle)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
           <p class="text-sm text-[var(--color-fg-muted)]">
             No notes match “<span id="no-results-query" class="font-semibold text-[var(--color-fg)]"></span>”.
           </p>
@@ -331,6 +332,25 @@ import { site } from "../site.config";
                 <path d="M16.5 9v4.5m0 0L15 12m1.5 1.5L18 12"></path>
               </svg>
             </button>
+            <button
+              id="summarize-btn"
+              type="button"
+              title="Summarize note locally (Chrome Built-in AI)"
+              aria-label="Summarize note locally"
+              class="hidden inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-[var(--color-fg-muted)] transition-colors hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-fg)]"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"></path></svg>
+              <span>Summarize</span>
+            </button>
+            <button
+              id="copy-md-btn"
+              type="button"
+              title="Copy note as Markdown"
+              aria-label="Copy note as Markdown"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--color-fg-muted)] transition-colors hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-fg)]"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+            </button>
           </div>
           <button
             id="delete-btn"
@@ -383,7 +403,7 @@ import { site } from "../site.config";
             id="editor-empty"
             class="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
           >
-            <div class="text-4xl">📝</div>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-fg-subtle)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             <p class="max-w-xs text-sm text-[var(--color-fg-muted)]">
               Select a note, or press
               <kbd class="rounded border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-xs font-medium">N</kbd>
@@ -1553,6 +1573,90 @@ import { site } from "../site.config";
       const id = notesStore.get().activeId;
       if (id) void notesStore.togglePin(id);
     });
+
+    // Copy active note as Markdown
+    const copyMdBtn = document.getElementById("copy-md-btn") as HTMLButtonElement | null;
+    copyMdBtn?.addEventListener("click", async () => {
+      const active = notesStore.get().active;
+      if (!active) return;
+      const md = mdMode ? mdEditor.value : docToMarkdown(active.doc as JSONContent);
+      try {
+        await navigator.clipboard.writeText(md);
+        showInfoToast("Copied Markdown to clipboard");
+      } catch {
+        showInfoToast("Clipboard permission denied");
+      }
+    });
+
+    // Chrome Built-in Summarizer API (progressive enhancement; hidden when unsupported)
+    interface BrowserSummarizer {
+      summarize(text: string): Promise<string>;
+      destroy?: () => void;
+    }
+    interface BrowserSummarizerCtor {
+      availability?: (opts?: unknown) => Promise<string>;
+      create: (opts?: unknown) => Promise<BrowserSummarizer>;
+    }
+    const summarizeBtn = document.getElementById("summarize-btn") as HTMLButtonElement | null;
+    const SummarizerApi = (window as unknown as { Summarizer?: BrowserSummarizerCtor }).Summarizer;
+    if (summarizeBtn && SummarizerApi && typeof SummarizerApi.create === "function") {
+      void (async () => {
+        try {
+          const avail = SummarizerApi.availability
+            ? await SummarizerApi.availability({ type: "key-points", format: "markdown", length: "short" })
+            : "available";
+          if (avail && avail !== "unavailable") {
+            summarizeBtn.classList.remove("hidden");
+          }
+        } catch {
+          /* ignore unsupported */
+        }
+      })();
+
+      summarizeBtn.addEventListener("click", async () => {
+        const active = notesStore.get().active;
+        if (!active) return;
+        const plain = (mdMode ? mdEditor.value : docToMarkdown(active.doc as JSONContent)).trim();
+        if (plain.length < 40) {
+          showInfoToast("Write a bit more before summarizing");
+          return;
+        }
+        summarizeBtn.disabled = true;
+        const label = summarizeBtn.querySelector("span");
+        if (label) label.textContent = "Summarizing…";
+        let summarizer: BrowserSummarizer | null = null;
+        try {
+          const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
+            Promise.race([
+              p,
+              new Promise<never>((_, rej) =>
+                setTimeout(() => rej(new DOMException("On-device model timed out", "TimeoutError")), ms),
+              ),
+            ]);
+          summarizer = await withTimeout(
+            SummarizerApi.create({ type: "key-points", format: "markdown", length: "short" }),
+            20000,
+          );
+          const summary = await withTimeout(summarizer.summarize(plain), 25000);
+          const nextMd = `${plain}\n\n---\n### Summary\n${summary.trim()}`;
+          if (mdMode) {
+            mdEditor.value = nextMd;
+            scheduleMdSave(nextMd);
+          } else {
+            const doc = markdownToDoc(nextMd) as JSONContent;
+            await notesStore.updateActiveDoc(doc);
+            await loadNoteIntoEditor(active.id, doc, true);
+          }
+          showInfoToast("Summary appended locally");
+        } catch {
+          showInfoToast("On-device Summarizer unavailable right now");
+        } finally {
+          summarizer?.destroy?.();
+          summarizeBtn.disabled = false;
+          if (label) label.textContent = "Summarize";
+        }
+      });
+    }
 
     deleteBtn.addEventListener("click", () => {
       const id = notesStore.get().activeId;

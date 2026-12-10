@@ -52,10 +52,31 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Download one note as a `.md` file. */
-export function exportNote(note: Note): void {
-  const blob = new Blob([noteToMarkdown(note)], { type: "text/markdown;charset=utf-8" });
-  triggerDownload(blob, fileNameFor(note));
+/** Download one note as a `.md` file (uses File System Access API when available). */
+export async function exportNote(note: Note): Promise<void> {
+  const md = noteToMarkdown(note);
+  const name = fileNameFor(note);
+  const win = window as unknown as {
+    showSaveFilePicker?: (opts?: unknown) => Promise<{
+      createWritable(): Promise<{ write(d: string): Promise<void>; close(): Promise<void> }>;
+    }>;
+  };
+  if (typeof win.showSaveFilePicker === "function") {
+    try {
+      const handle = await win.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: "Markdown", accept: { "text/markdown": [".md"] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(md);
+      await writable.close();
+      return;
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    }
+  }
+  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+  triggerDownload(blob, name);
 }
 
 /**
