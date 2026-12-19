@@ -38,6 +38,18 @@ import { site } from "../site.config";
         <span class="text-sm font-semibold tracking-tight">{site.name}</span>
       </a>
 
+      <button
+        id="mobile-notes-toggle"
+        type="button"
+        class="shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-2.5 text-sm font-semibold text-[var(--color-fg)] hover:bg-[var(--color-bg-muted)]"
+        aria-controls="notes-sidebar"
+        aria-expanded="false"
+        hidden
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        <span>Notes</span>
+      </button>
+
       {/* In-PiP note switcher — fills the otherwise-empty header strip when the
           float is open (brand + pip-toggle are hidden in PiP). Lets the user
           flip between notes WITHOUT bringing the app back, and surfaces the
@@ -161,6 +173,7 @@ import { site } from "../site.config";
     <div class="flex min-h-0 flex-1">
       {/* ── Sidebar ─────────────────────────────────────────── */}
       <aside
+        id="notes-sidebar"
         class="flex w-full max-w-[320px] shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-bg-subtle)] md:w-[300px]"
         aria-label="Notes list"
       >
@@ -406,9 +419,10 @@ import { site } from "../site.config";
           >
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-fg-subtle)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             <p class="max-w-xs text-sm text-[var(--color-fg-muted)]">
-              Select a note, or press
+              <span class="md:hidden">Tap Notes to select or create a note.</span>
+              <span class="hidden md:inline">Select a note, or press
               <kbd class="rounded border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-xs font-medium">N</kbd>
-              to create one.
+              to create one.</span>
             </p>
           </div>
         </div>
@@ -1549,24 +1563,51 @@ import { site } from "../site.config";
       if (isPipOpen()) closePip();
     });
 
-    newBtn.addEventListener("click", () => {
+    const mobileNotesToggle = $<HTMLButtonElement>("mobile-notes-toggle");
+    const narrowLayout = window.matchMedia("(width < 48rem)");
+    function setMobileNotes(open: boolean, restoreFocus = false): void {
+      if (!narrowLayout.matches || isPipOpen()) return;
+      appRoot.toggleAttribute("data-mobile-notes-open", open);
+      mobileNotesToggle.setAttribute("aria-expanded", String(open));
+      mobileNotesToggle.querySelector("span")!.textContent = open ? "Editor" : "Notes";
+      if (restoreFocus) mobileNotesToggle.focus();
+    }
+    mobileNotesToggle.hidden = false;
+    mobileNotesToggle.addEventListener("click", () => {
+      setMobileNotes(!appRoot.hasAttribute("data-mobile-notes-open"));
+    });
+
+    function createNoteFromUi(): void {
+      setMobileNotes(false);
       void notesStore.createNote();
       focusEditorSoon();
-    });
+    }
+    newBtn.addEventListener("click", createNoteFromUi);
+
+    async function selectNoteFromList(id: string, keyboard = false): Promise<void> {
+      const mobile = narrowLayout.matches && !isPipOpen();
+      const selection = notesStore.selectNote(id);
+      if (keyboard && !mobile) focusEditorSoon();
+      await selection;
+      if (mobile && narrowLayout.matches && !isPipOpen() &&
+          notesStore.get().activeId === id && appRoot.hasAttribute("data-mobile-notes-open")) {
+        setMobileNotes(false, !keyboard);
+        if (keyboard) focusEditorSoon();
+      }
+    }
 
     searchEl.addEventListener("input", () => notesStore.setQuery(searchEl.value));
 
     listEl.addEventListener("click", (e) => {
       const li = (e.target as HTMLElement).closest("li[data-id]") as HTMLElement | null;
-      if (li?.dataset.id) void notesStore.selectNote(li.dataset.id);
+      if (li?.dataset.id) void selectNoteFromList(li.dataset.id);
     });
     listEl.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       const li = (e.target as HTMLElement).closest("li[data-id]") as HTMLElement | null;
       if (li?.dataset.id) {
         e.preventDefault();
-        void notesStore.selectNote(li.dataset.id);
-        focusEditorSoon();
+        void selectNoteFromList(li.dataset.id, true);
       }
     });
 
@@ -1936,10 +1977,10 @@ import { site } from "../site.config";
       if (typing) return;
       if (e.key === "n" || e.key === "N") {
         e.preventDefault();
-        void notesStore.createNote();
-        focusEditorSoon();
+        createNoteFromUi();
       } else if (e.key === "/") {
         e.preventDefault();
+        setMobileNotes(true);
         searchEl.focus();
         searchEl.select();
       } else if (e.key === "j" || e.key === "J" || e.key === "ArrowDown") {

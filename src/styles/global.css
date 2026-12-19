@@ -530,6 +530,28 @@ html[data-theme="dark"] .sticky-card.is-selected:hover {
   line-height: 1;
 }
 
+/* Small screens show the list or the editor, never two squeezed columns.
+   Document PiP already has its own single-note layout and switcher. */
+#mobile-notes-toggle { display: none; }
+@media (width < 48rem) {
+  html:not(.pip-mode) #mobile-notes-toggle:not([hidden]) {
+    display: inline-flex;
+    min-height: 2.75rem;
+  }
+  html:not(.pip-mode) #app-root > header { gap: 0.375rem; }
+  html:not(.pip-mode) #app-root > header > a { min-width: 0; }
+  html:not(.pip-mode) #app-root > header > a svg { flex-shrink: 0; }
+  html:not(.pip-mode) #app-root > header > a span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html:not(.pip-mode) #app-root > header > div:last-child { gap: 0.25rem; }
+  html:not(.pip-mode) #notes-sidebar { max-width: none; border-right: 0; }
+  html:not(.pip-mode) #app-root:not([data-mobile-notes-open]) #notes-sidebar,
+  html:not(.pip-mode) #app-root[data-mobile-notes-open] main { display: none; }
+}
+
 /* ───────────────────────────────────────────────────────────────────────────
    Document Picture-in-Picture compact layout (Phase 3 · commit 13)
 
