@@ -31,6 +31,7 @@ html[data-theme="dark"] {
   --color-fg-muted: #9fb0cc;
   --color-fg-subtle: #6c7d9d;
   --color-accent: #fde047;
+  --color-action-accent-ink: #0a0a0a;
   --color-accent-soft: #fef08a;
   --color-accent-strong: #fde047;
   --color-success: #4ade80;
@@ -50,6 +51,7 @@ html[data-theme="light"] {
   --color-fg-muted: #525252;
   --color-fg-subtle: #737373;
   --color-accent: #facc15;
+  --color-action-accent-ink: #0a0a0a;
   --color-accent-soft: #fde68a;
   --color-accent-strong: #a16207;
   --color-success: #16a34a;
@@ -86,6 +88,8 @@ html[data-theme="light"] {
     text-decoration: none;
   }
   a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  ::selection { background: var(--color-accent); color: var(--color-action-accent-ink); }
 
   h1, h2, h3, h4 {
     letter-spacing: -0.02em;
@@ -94,19 +98,34 @@ html[data-theme="light"] {
   }
 }
 
+/* Shared by the homepage, navigation, help pages and note creation. */
+.primary-action {
+  border-radius: 0.5rem;
+  background-color: var(--color-fg);
+  color: var(--color-bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.primary-action:hover {
+  background-color: var(--color-accent);
+  color: var(--color-action-accent-ink);
+  text-decoration: none;
+}
+.primary-action:focus-visible { outline-color: var(--color-fg); }
+
 /*
   Helper for prose / body-copy links that SHOULD look like links.
   Applied via class — keeps the global <a> rule clean.
 */
 .prose-link,
-.prose a:not([class*="no-underline"]):not([class*="bg-["]) {
-  color: var(--color-accent);
+.prose a:not(.primary-action):not([class*="no-underline"]):not([class*="bg-["]) {
+  color: var(--color-accent-strong);
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-thickness: 1px;
 }
 .prose-link:hover,
-.prose a:not([class*="no-underline"]):not([class*="bg-["]):hover {
+.prose a:not(.primary-action):not([class*="no-underline"]):not([class*="bg-["]):hover {
   text-decoration-thickness: 2px;
 }
 
